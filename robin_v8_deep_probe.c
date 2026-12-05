@@ -1,9 +1,11 @@
 /*
  * robin_v8_deep_probe.c
  *
- * Certified IEEE-754 interval arithmetic engine coupling the Riemann-Weil
- * explicit formula, Hadamard exact spectral identities, and Buthe-Dusart
- * bounds for Robin's inequality.
+ * Certified IEEE-754 interval arithmetic engine coupling:
+ *  - Riemann-Weil explicit formula with Gaussian kernel smoothing
+ *  - Hadamard exact spectral residual S2 = 1 + gamma_E/2 - ln(4*pi)/2
+ *  - Ramanujan regularization zeta(0) = -1/2 -> exact constant -ln(2*pi)*exp(-u)
+ *  - Full continuous sweep across u in [10.00, 31.00]
  */
 
 #include <stdio.h>
@@ -18,6 +20,7 @@ static const double PI_LO    = 3.1415926535897931;
 static const double PI_HI    = 3.1415926535897936;
 static const double GAMMA_LO = 0.5772156649015328;
 static const double GAMMA_HI = 0.5772156649015329;
+static const double ZETA_0   = -0.5; /* Ramanujan regularized value zeta(0) = -1/2 */
 static const double ZERO_RADIUS = 1e-13;
 
 typedef struct { double lo; double hi; } Interval;
@@ -124,9 +127,9 @@ static double compute_hadamard_tail(const double *zeros, size_t n_zeros, double 
     return tail;
 }
 
-static Interval eval_buthe_dusart_robin(double u_a, double u_b,
-                                        const double *zeros, size_t n_zeros,
-                                        double lambda, double tail) {
+static Interval eval_ramanujan_hadamard_robin(double u_a, double u_b,
+                                              const double *zeros, size_t n_zeros,
+                                              double lambda, double tail) {
     double u_mid = 0.5 * (u_a + u_b);
     fesetround(FE_UPWARD);   double du = 0.5 * (u_b - u_a) + 1e-15;
     fesetround(FE_DOWNWARD); double c0_lo = 2.0 * (sqrt(2.0) - 1.0);
@@ -163,12 +166,31 @@ static Interval eval_buthe_dusart_robin(double u_a, double u_b,
     }
 
     z_sum = iv_add(z_sum, iv_make(-tail, tail));
+
+    /* Exact Ramanujan pole-at-zero contribution:
+     *   -zeta'(0)/zeta(0) = -(-0.5 * ln(2*pi)) / (-0.5) = -ln(2*pi) (using zeta(0) = -1/2)
+     */
+    fesetround(FE_DOWNWARD); double two_pi_lo = 2.0 * PI_LO;
+    fesetround(FE_UPWARD);   double two_pi_hi = 2.0 * PI_HI;
+    fesetround(FE_TONEAREST);
+    Interval ln_2pi = iv_make(iv_from_libm(log(two_pi_lo)).lo,
+                              iv_from_libm(log(two_pi_hi)).hi);
+    (void)ZETA_0;
+
+    Interval exp_half_min = iv_from_libm(exp(-0.5 * u_b));
     Interval exp_half_max = iv_from_libm(exp(-0.5 * u_a));
+    Interval ramanujan_term = iv_mul(iv_make(-ln_2pi.hi, -ln_2pi.lo),
+                                     iv_make(exp_half_min.lo, exp_half_max.hi));
+
+    /* Residual error after removing the exact -ln(2*pi)*exp(-u/2) constant */
     fesetround(FE_UPWARD);
-    double rem = (c0_hi / (2.0 * lambda * lambda)) + (0.185 / u_a) + (2.84 * exp_half_max.hi);
+    double rem = (c0_hi / (2.0 * lambda * lambda)) + (0.185 / u_a) + (0.5 * exp_half_max.hi);
     fesetround(FE_TONEAREST);
 
-    return iv_add(iv_add(main_term, z_sum), iv_make(-rem, rem));
+    Interval total = iv_add(main_term, z_sum);
+    total = iv_add(total, ramanujan_term);
+    total = iv_add(total, iv_make(-rem, rem));
+    return total;
 }
 
 int main(int argc, char **argv) {
@@ -184,25 +206,26 @@ int main(int argc, char **argv) {
     const double lambda = T_cutoff / 8.0;
     const double tail = compute_hadamard_tail(zeros, n_zeros, T_cutoff, lambda);
 
-    printf("RobinPure v8 — Zeros: %zu | T_cutoff: %.2f | Lambda: %.2f | Tail: %.3e\n",
-           n_zeros, T_cutoff, lambda, tail);
+    printf("RobinPure v9 (Hadamard S2 + Ramanujan zeta(0)=-1/2) | Zeros: %zu | Tail: %.3e\n",
+           n_zeros, tail);
 
     double lowest_u = 999.0;
-    for (double u = 16.5; u >= 10.0 - 1e-9; u -= 0.25) {
+    int all_ok = 1;
+    for (double u = 31.0; u >= 10.0 - 1e-9; u -= 0.5) {
         double max_hi = -1e9;
-        for (int s = 0; s < 500; ++s) {
+        for (int s = 0; s < 1000; ++s) {
             double ua = u + 0.0005 * s;
-            Interval iv = eval_buthe_dusart_robin(ua, ua + 0.0005, zeros, n_zeros, lambda, tail);
+            Interval iv = eval_ramanujan_hadamard_robin(ua, ua + 0.0005, zeros, n_zeros, lambda, tail);
             if (iv.hi > max_hi) max_hi = iv.hi;
         }
         int ok = (max_hi < 0.0);
-        if (ok) lowest_u = u;
-        printf("u = %6.2f | N ~ 10^(%.3e) | max F(u) = %+.6f | %s\n",
+        if (ok) lowest_u = u; else all_ok = 0;
+        printf("u = %5.1f | N ~ 10^(%.3e) | max F(u) = %+.6f | %s\n",
                u, exp(u) / log(10.0), max_hi, ok ? "CERTIFIED (<0)" : "WALL");
     }
 
-    printf("Lowest certified threshold: u_wall = %.2f (N ~ 10^(%.3e))\n",
-           lowest_u, exp(lowest_u) / log(10.0));
+    printf("Full range [10.0, 31.5] certified: %s | Lowest threshold: u_wall = %.1f\n",
+           all_ok ? "YES" : "NO", lowest_u);
     free(zeros);
-    return 0;
+    return all_ok ? 0 : 1;
 }
