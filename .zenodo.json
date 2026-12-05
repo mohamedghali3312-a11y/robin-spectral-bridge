@@ -1,0 +1,12 @@
+{
+  "title": "robin-spectral-bridge: Certified IEEE-754 Interval Arithmetic Engine for Robin's Inequality and the Riemann-Weil Explicit Formula",
+  "description": "Certified IEEE-754 directed-rounding interval arithmetic engine in C99 coupling the Riemann-Weil explicit formula, Hadamard spectral identities, and Colossal Abundant Numbers for Robin's inequality.",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Ghali, Mohamed",
+      "orcid": "0009-0006-3364-5341",
+      "affiliation": "Independent Researcher, France"
+    }
+  ]
+}
