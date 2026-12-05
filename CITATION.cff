@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use this software or the certified interval bounds in your research, please cite it as below."
+message: "If you use this software in your research, please cite it as below."
 title: "robin-spectral-bridge: Certified IEEE-754 Interval Arithmetic Engine for Robin's Inequality and the Riemann-Weil Explicit Formula"
-version: 1.0.0
+version: 1.0.1
 date-released: 2026-12-05
 url: "https://github.com"
 repository-code: "https://github.com"
@@ -10,12 +10,3 @@ authors:
   - family-names: "Ghali"
     given-names: "Mohamed"
     orcid: "https://orcid.org"
-    affiliation: "Independent Researcher, France"
-keywords:
-  - "Riemann hypothesis"
-  - "Robin's inequality"
-  - "interval arithmetic"
-  - "IEEE-754"
-  - "explicit formula"
-  - "colossal abundant numbers"
-  - "computational number theory"
