@@ -33,6 +33,20 @@ make all
 make run
 ```
 
+## References & Prior Work
+
+This implementation builds directly upon foundational theoretical and computational results in analytic number theory:
+
+1. **G. Robin (1984)**, *Grandes valeurs de la fonction somme des diviseurs et hypothèse de Riemann*, Journal de Mathématiques Pures et Appliquées, 63, 187–213.
+2. **J.-L. Nicolas (1983)**, *Petites valeurs de la fonction d'Euler*, Journal of Number Theory, 17(3), 375–388.
+3. **J. Büthe (2016)**, *Estimating $\pi(x)$ and related functions under partial RH assumptions*, Mathematics of Computation, 85(301), 2483–2498.
+4. **P. Dusart (2018)**, *Explicit estimates of some functions over primes*, The Ramanujan Journal, 45(1), 227–251.
+5. **D. J. Platt & T. S. Trudgian (2021)**, *The Riemann hypothesis is true up to $3 \cdot 10^{12}$*, Bulletin of the London Mathematical Society, 53(3), 792–797.
+
+## Acknowledgements & AI Transparency
+
+The author acknowledges the open-source scientific ecosystem (`GCC`, `Python`, and `mpmath` for arbitrary-precision zero verification) and Zenodo/CERN for permanent archival. In accordance with international scientific transparency standards, the author discloses the use of a generative AI assistant (Google Gemini) for assistance in C99 code structuring, IEEE-754 interval guard implementation, CI automation, and English documentation formatting; all conceptual directions, mathematical formulations, and final validations were conceived and verified by the author.
+
 ## Citation
 
 > Mohamed Ghali, *robin-spectral-bridge: Certified IEEE-754 Interval Arithmetic Engine for Robin's Inequality and the Riemann-Weil Explicit Formula*, Zenodo DOI: [`10.5281/zenodo.24863586`](https://doi.org), 2026.
